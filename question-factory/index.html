@@ -7,6 +7,30 @@
 <meta name="theme-color" content="#0B0C0F" media="(prefers-color-scheme: dark)">
 <title>Question Factory</title>
 <link rel="manifest" href="manifest.json">
+<script>
+/* Check GitHub Pages for a new deployment whenever the installed PWA opens. */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (hadController && !refreshing) {
+      refreshing = true;
+      window.location.reload();
+    }
+  });
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      .then(function (registration) {
+        registration.update().catch(function () {});
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") registration.update().catch(function () {});
+        });
+      })
+      .catch(function (error) { console.warn("PWA update check failed:", error); });
+  });
+})();
+</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
