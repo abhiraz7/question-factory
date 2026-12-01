@@ -204,7 +204,7 @@ if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)
   <h2>2 · Import DeepSeek's CSV / TXT</h2>
   <label for="questionFile">Load the downloaded .csv or .txt file</label>
   <input type="file" id="questionFile" accept=".csv,.txt,text/csv,text/plain" onchange="loadQuestionFile(this)">
-  <button class="btn green" id="consumeFileBtn" onclick="tryRun(consumeQuestionFile,this)" disabled>📂 Consume selected file</button>
+  <button class="btn green" id="consumeFileBtn" onclick="tryRun(consumeQuestionFile,this)" disabled>⬆ Upload CSV / TXT</button>
   <p class="hint" style="margin-top:4px">Consume runs the same CSV parser and validation as pasted text. Or paste fallback text chunks below, one chunk at a time.</p>
   <textarea id="csvIn" placeholder="Paste a CSV chunk here — extra text around the CSV is removed automatically."></textarea>
   <label style="font-weight:500"><input type="checkbox" id="appendMode" style="width:auto;margin-right:6px">Add to questions already checked (build a bigger batch)</label>
@@ -1110,7 +1110,7 @@ function loadQuestionFile(input){
     loadedQuestionFileName = file.name;
     const consumeBtn = document.getElementById('consumeFileBtn');
     consumeBtn.disabled = false;
-    consumeBtn.textContent = '📂 Consume '+file.name;
+    consumeBtn.textContent = '⬆ Upload '+file.name;
     show(msg('csvMsg'),'ok','File loaded. Tap “Consume file” to parse and validate it.');
     input.value = '';
   };
@@ -1131,7 +1131,7 @@ function consumeQuestionFile(){
     loadedQuestionFileName = '';
     const consumeBtn = document.getElementById('consumeFileBtn');
     consumeBtn.disabled = true;
-    consumeBtn.textContent = '📂 Consume selected file';
+    consumeBtn.textContent = '⬆ Upload CSV / TXT';
   }
 }
 function checkCsv(){
