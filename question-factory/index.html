@@ -201,8 +201,11 @@ if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)
 
 <!-- STEP 2 -->
 <section class="step" id="step1">
-  <h2>2 · Paste DeepSeek's CSV</h2>
-  <textarea id="csvIn" placeholder="Paste the whole reply — extra text around the CSV is removed automatically."></textarea>
+  <h2>2 · Import DeepSeek's CSV / TXT</h2>
+  <label for="questionFile">Load the downloaded .csv or .txt file</label>
+  <input type="file" id="questionFile" accept=".csv,.txt,text/csv,text/plain" onchange="loadQuestionFile(this)">
+  <p class="hint" style="margin-top:4px">Or paste the fallback text chunks below, one chunk at a time.</p>
+  <textarea id="csvIn" placeholder="Paste a CSV chunk here — extra text around the CSV is removed automatically."></textarea>
   <label style="font-weight:500"><input type="checkbox" id="appendMode" style="width:auto;margin-right:6px">Add to questions already checked (build a bigger batch)</label>
   <button class="btn" onclick="tryRun(checkCsv,this)">✓ Check, fix &amp; shuffle</button>
   <button class="btn ghost" onclick="tryRun(copyContinue,this)">📋 Copy "continue" prompt (DeepSeek stopped midway)</button>
@@ -1090,6 +1093,26 @@ Rules:
 - Do not add commentary or omit rows. If limited, stop only after a complete row and state how many new rows were completed outside the data.`;
   doCopy(t, btn, msg('csvMsg'), 'Continue prompt copied — paste it in the SAME DeepSeek chat, then paste the new rows here (they will be added to the batch).');
   document.getElementById('appendMode').checked = true;
+}
+function loadQuestionFile(input){
+  const file = input && input.files && input.files[0];
+  if(!file) return;
+  if(!/\.(csv|txt)$/i.test(file.name)){
+    show(msg('csvMsg'),'bad','Choose a .csv or .txt file.');
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    document.getElementById('csvIn').value = String(reader.result || '');
+    show(msg('csvMsg'),'ok','Loaded '+file.name+'. Tap “Check, fix & shuffle” to import it.');
+    input.value = '';
+  };
+  reader.onerror = ()=>{
+    show(msg('csvMsg'),'bad','Could not read that file. Try opening it and pasting its text instead.');
+    input.value = '';
+  };
+  reader.readAsText(file,'UTF-8');
 }
 function checkCsv(){
   const m = msg('csvMsg'), issuesEl = document.getElementById('csvIssues');
