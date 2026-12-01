@@ -204,7 +204,8 @@ if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)
   <h2>2 · Import DeepSeek's CSV / TXT</h2>
   <label for="questionFile">Load the downloaded .csv or .txt file</label>
   <input type="file" id="questionFile" accept=".csv,.txt,text/csv,text/plain" onchange="loadQuestionFile(this)">
-  <p class="hint" style="margin-top:4px">Or paste the fallback text chunks below, one chunk at a time.</p>
+  <button class="btn green" id="consumeFileBtn" onclick="tryRun(consumeQuestionFile,this)" disabled>📂 Consume selected file</button>
+  <p class="hint" style="margin-top:4px">Consume runs the same CSV parser and validation as pasted text. Or paste fallback text chunks below, one chunk at a time.</p>
   <textarea id="csvIn" placeholder="Paste a CSV chunk here — extra text around the CSV is removed automatically."></textarea>
   <label style="font-weight:500"><input type="checkbox" id="appendMode" style="width:auto;margin-right:6px">Add to questions already checked (build a bigger batch)</label>
   <button class="btn" onclick="tryRun(checkCsv,this)">✓ Check, fix &amp; shuffle</button>
@@ -1094,6 +1095,7 @@ Rules:
   doCopy(t, btn, msg('csvMsg'), 'Continue prompt copied — paste it in the SAME DeepSeek chat, then paste the new rows here (they will be added to the batch).');
   document.getElementById('appendMode').checked = true;
 }
+let loadedQuestionFileName = '';
 function loadQuestionFile(input){
   const file = input && input.files && input.files[0];
   if(!file) return;
@@ -1105,7 +1107,11 @@ function loadQuestionFile(input){
   const reader = new FileReader();
   reader.onload = ()=>{
     document.getElementById('csvIn').value = String(reader.result || '');
-    show(msg('csvMsg'),'ok','Loaded '+file.name+'. Tap “Check, fix & shuffle” to import it.');
+    loadedQuestionFileName = file.name;
+    const consumeBtn = document.getElementById('consumeFileBtn');
+    consumeBtn.disabled = false;
+    consumeBtn.textContent = '📂 Consume '+file.name;
+    show(msg('csvMsg'),'ok','File loaded. Tap “Consume file” to parse and validate it.');
     input.value = '';
   };
   reader.onerror = ()=>{
@@ -1113,6 +1119,20 @@ function loadQuestionFile(input){
     input.value = '';
   };
   reader.readAsText(file,'UTF-8');
+}
+function consumeQuestionFile(){
+  const input = document.getElementById('csvIn');
+  if(!input.value.trim()){
+    show(msg('csvMsg'),'bad','Select a .csv or .txt file first.');
+    return;
+  }
+  checkCsv();
+  if(!input.value.trim()){
+    loadedQuestionFileName = '';
+    const consumeBtn = document.getElementById('consumeFileBtn');
+    consumeBtn.disabled = true;
+    consumeBtn.textContent = '📂 Consume selected file';
+  }
 }
 function checkCsv(){
   const m = msg('csvMsg'), issuesEl = document.getElementById('csvIssues');
