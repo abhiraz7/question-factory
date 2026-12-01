@@ -205,7 +205,7 @@ if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)
   <label for="questionFile">Load the downloaded .csv or .txt file</label>
   <input type="file" id="questionFile" accept=".csv,.txt,text/csv,text/plain" onchange="loadQuestionFile(this)">
   <button class="btn green" id="consumeFileBtn" onclick="tryRun(consumeQuestionFile,this)" disabled>⬆ Upload CSV / TXT</button>
-  <p class="hint" style="margin-top:4px">Consume runs the same CSV parser and validation as pasted text. Or paste fallback text chunks below, one chunk at a time.</p>
+  <p class="hint" style="margin-top:4px">Upload runs the same CSV parser and validation as pasted text. If file attachment is unavailable, paste fallback CSV chunks below, one chunk at a time.</p>
   <textarea id="csvIn" placeholder="Paste a CSV chunk here — extra text around the CSV is removed automatically."></textarea>
   <label style="font-weight:500"><input type="checkbox" id="appendMode" style="width:auto;margin-right:6px">Add to questions already checked (build a bigger batch)</label>
   <button class="btn" onclick="tryRun(checkCsv,this)">✓ Check, fix &amp; shuffle</button>
@@ -917,10 +917,13 @@ ${formatRules()}
 
 CSV RULES:
 OUTPUT DELIVERY (strict priority — follow the first supported method):
-1. Create and attach a downloadable .csv file containing the complete UTF-8 CSV.
-2. If .csv attachments are unavailable, create and attach a .txt file containing exactly the same raw CSV (no explanation or formatting inside the file).
-3. Only if neither file type can be attached, return the CSV as copyable text chunks. Each chunk MUST be no more than 17,000 characters. Split ONLY between complete question rows — never split a row, quoted field, or question. Put the first header line in chunk 1 only; do not repeat it in later chunks. Put each chunk in its own csv code block and put a short PART X/Y label outside the block. Do not add commentary, summaries, markdown tables, or omit rows. Every chunk must be directly copyable and the chunks together must form one valid CSV.
-The attached .csv/.txt file (or concatenated fallback chunks) must contain exactly ${n} complete question rows unless the output limit prevents completion; if so, stop after a complete row and state the completed row count outside the data.
+1. Generate and attach ONE downloadable .csv file containing the complete UTF-8 CSV. This is the normal output.
+2. Only if a .csv attachment cannot be created, attach ONE .txt file containing exactly the same raw CSV. Do not put explanations, headings, or Markdown inside the file.
+3. Only if neither file attachment is supported, return the CSV as copyable text chunks. Each chunk MUST be no more than 17,000 characters. Split ONLY between complete question rows — never split a row, quoted field, or question. Put the header in chunk 1 only; do not repeat it later. Put each chunk in its own csv code block and put only a short PART X/Y label outside each block.
+CHAT RESPONSE RULE:
+- When a file is attached, the chat response must contain only a brief download/attachment confirmation. Never paste the CSV into chat, show a preview, add a summary, or duplicate file contents.
+- Use text chunks only as the final fallback when file attachments are unavailable. In that fallback, output only the PART labels and CSV code blocks — no introduction, explanation, summary, or closing text.
+- The attached file or concatenated fallback chunks must contain exactly ${n} complete question rows unless the output limit prevents completion. If incomplete, stop after a complete row and state the completed row count outside the data.
 - First line exactly:
 topic,question_en,question_hi,option1_en,option1_hi,option2_en,option2_hi,option3_en,option3_hi,option4_en,option4_hi,correct,explanation_en,explanation_hi,exam_type_year,cognitive_level
 ${syllabusTopics.length
