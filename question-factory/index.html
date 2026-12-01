@@ -188,7 +188,7 @@ if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)
   <button class="btn" onclick="tryRun(copyPrompt,this)">📋 Copy generation prompt</button>
   <div class="msg" id="pMsg"></div>
   <details id="partsWrap"><summary>📱 On phone and the paste comes out cut off? Copy in parts instead</summary><div>
-    <p class="hint" style="margin-top:8px">Some phone keyboards (Gboard/Samsung/SwiftKey clipboard) and mobile browsers silently truncate a single copy that's long. Tap "Copy generation prompt" above first, then use these buttons <b>in order</b> — paste each one as its own message in the SAME chat before sending the next.</p>
+    <p class="hint" style="margin-top:8px">Long prompts are split into copyable parts of at most 17,000 characters. Tap each button <b>in order</b> and paste each part as its own message in the SAME chat before sending the next.</p>
     <div id="partsButtons"></div>
   </div></details>
   <details><summary>View / edit prompt (optional)</summary><div>
@@ -912,7 +912,11 @@ ${langRules(language)}
 ${formatRules()}
 
 CSV RULES:
-- Output ONLY one markdown code block containing valid UTF-8 CSV. No text before or after it.
+OUTPUT DELIVERY (strict priority — follow the first supported method):
+1. Create and attach a downloadable .csv file containing the complete UTF-8 CSV.
+2. If .csv attachments are unavailable, create and attach a .txt file containing exactly the same raw CSV (no explanation or formatting inside the file).
+3. Only if neither file type can be attached, return the CSV as copyable text chunks. Each chunk MUST be no more than 17,000 characters. Split ONLY between complete question rows — never split a row, quoted field, or question. Put the first header line in chunk 1 only; do not repeat it in later chunks. Put each chunk in its own csv code block and put a short PART X/Y label outside the block. Do not add commentary, summaries, markdown tables, or omit rows. Every chunk must be directly copyable and the chunks together must form one valid CSV.
+The attached .csv/.txt file (or concatenated fallback chunks) must contain exactly ${n} complete question rows unless the output limit prevents completion; if so, stop after a complete row and state the completed row count outside the data.
 - First line exactly:
 topic,question_en,question_hi,option1_en,option1_hi,option2_en,option2_hi,option3_en,option3_hi,option4_en,option4_hi,correct,explanation_en,explanation_hi,exam_type_year,cognitive_level
 ${syllabusTopics.length
@@ -933,8 +937,14 @@ ${syllabusTopics.map(t => '  * ' + t).join('\n')}`
 function copyPrompt(btn){
   const t = document.getElementById('promptOut');
   if(!t.value.trim()) t.value = buildPrompt();
-  doCopy(t.value, btn, msg('pMsg'), 'Prompt copied — paste it in DeepSeek, then come back with the CSV.');
+  const parts = splitForCopy(t.value);
   renderCopyParts('partsButtons', t.value, 'pMsg');
+  if(parts.length > 1){
+    document.getElementById('partsWrap').open = true;
+    show(msg('pMsg'),'warn','Long prompt: use the numbered copy buttons below in order. Each part is at most 17,000 characters.');
+    return;
+  }
+  doCopy(t.value, btn, msg('pMsg'), 'Prompt copied — paste it in DeepSeek, then come back with the CSV.');
 }
 
 /* ---------- copy helper ---------- */
@@ -951,34 +961,29 @@ function fallbackCopy(text,done,msgEl){
   catch(e){ show(msgEl,'warn','Auto-copy blocked — open "View" above, long-press → Select All → Copy.'); }
   document.body.removeChild(ta);
 }
-/* mobile clipboards (Gboard/Samsung/SwiftKey) start silently truncating
-   copies somewhere around 8,000-10,000 characters — ~1,500 words at typical
-   prose density — so that's the per-part budget: only as many parts as
-   actually needed to keep each one under it, never a fixed count */
-const WORDS_PER_COPY_PART = 1500;
+/* Keep every clipboard operation under the requested mobile-safe budget.
+   Prefer paragraph/line boundaries and never drop or duplicate characters. */
+const MAX_COPY_PART_CHARS = 17000;
 function partsNeededFor(text){
-  if(!text) return 1;
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / WORDS_PER_COPY_PART));
+  return text ? Math.max(1, Math.ceil(text.length / MAX_COPY_PART_CHARS)) : 1;
 }
-/* splits text into only as many roughly-equal chunks as needed to stay under
-   the per-part budget, cut on paragraph/line boundaries where possible —
-   each part starts exactly where the previous one logically left off */
 function splitForCopy(text){
   if(!text) return [];
-  const maxParts = partsNeededFor(text);
-  if(maxParts <= 1) return [text];
-  const targetSize = Math.ceil(text.length / maxParts);
   const parts = [];
-  let rest = text;
-  while(parts.length < maxParts - 1 && rest.length > targetSize){
-    let cut = rest.lastIndexOf('\n\n', targetSize);
-    if(cut < targetSize*0.5) cut = rest.lastIndexOf('\n', targetSize);
-    if(cut < targetSize*0.5) cut = targetSize;
-    parts.push(rest.slice(0, cut));
-    rest = rest.slice(cut);
+  let start = 0;
+  while(start < text.length){
+    const hardEnd = Math.min(start + MAX_COPY_PART_CHARS, text.length);
+    if(hardEnd === text.length){ parts.push(text.slice(start)); break; }
+    let cut = text.lastIndexOf('\n\n', hardEnd);
+    if(cut <= start || cut < start + MAX_COPY_PART_CHARS * 0.5){
+      cut = text.lastIndexOf('\n', hardEnd);
+    }
+    if(cut <= start || cut < start + MAX_COPY_PART_CHARS * 0.5){
+      cut = hardEnd;
+    }
+    parts.push(text.slice(start, cut));
+    start = cut;
   }
-  if(rest) parts.push(rest);
   return parts;
 }
 function renderCopyParts(wrapId, text, msgElId){
@@ -1076,13 +1081,13 @@ function shuffleRow(f){
 /* ---------- STEP 2 ---------- */
 function copyContinue(btn){
   const n = okRows().length;
-  const t = `Continue generating the SAME CSV in this same chat, starting from the next new row.
+  const t = `Continue generating the SAME question batch in this same chat, starting from the next new row.
 Rules:
 - Do NOT repeat the header line.
 - Do NOT repeat any question already generated (you have made about ${n||'several'} so far).
-- Same subject, sub-topic, quality method and CSV rules as before.
-- Output ONLY one markdown code block with the new CSV rows.
-- If you reach the output limit again, stop only after a COMPLETE row.`;
+- Same subject, sub-topic, quality method and CSV schema as before.
+- Delivery priority: attach a downloadable .csv file containing only the new rows (no header); if unavailable, attach a .txt file with the same raw CSV; if neither attachment is supported, return copyable CSV chunks of at most 17,000 characters each, split only between complete rows, with no repeated header. Label each chunk outside its csv code block.
+- Do not add commentary or omit rows. If limited, stop only after a complete row and state how many new rows were completed outside the data.`;
   doCopy(t, btn, msg('csvMsg'), 'Continue prompt copied — paste it in the SAME DeepSeek chat, then paste the new rows here (they will be added to the batch).');
   document.getElementById('appendMode').checked = true;
 }
