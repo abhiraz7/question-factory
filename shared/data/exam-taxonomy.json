@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "siteUrl": "https://examnotespdf.in",
   "taxonomy": "exam",
-  "syncedAt": "2026-12-25T10:38:22.764Z",
+  "syncedAt": "2026-12-26T10:04:45.813Z",
   "terms": [
     {
       "id": 202,
@@ -92,6 +92,12 @@
       "id": 211,
       "name": "DSSSB TGT - Special Educator",
       "slug": "dsssb-tgt-special-educator",
+      "parent": 53
+    },
+    {
+      "id": 222,
+      "name": "Special educator PRT",
+      "slug": "special-educator-prt",
       "parent": 53
     },
     {
